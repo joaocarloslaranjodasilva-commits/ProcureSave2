@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ProcureSave – Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07100a;--bg2:#0c1510;--card:#101a12;--card2:#141f16;
+  --border:#1a2b1d;--green:#2eef8a;--green2:#1acc6e;--green-dim:rgba(46,239,138,.08);
+  --blue:#38bdf8;--amber:#fbbf24;--red:#f87171;
+  --muted:#6b8f74;--text:#ddeee0;--white:#f0faf2;
+  --sidebar:220px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+
+/* SIDEBAR */
+.sidebar{
+  width:var(--sidebar);min-height:100vh;
+  background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;z-index:50;
+  padding:0 0 2rem;
+}
+.sidebar-logo{
+  padding:1.5rem 1.5rem 1rem;
+  font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;
+  color:var(--white);letter-spacing:-.03em;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-logo span{color:var(--green)}
+.sidebar-section{padding:.75rem 1rem .25rem;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 1.5rem;font-size:.875rem;color:var(--muted);
+  cursor:pointer;transition:all .2s;border-left:2px solid transparent;
+  text-decoration:none;
+}
+.nav-item:hover{color:var(--text);background:var(--green-dim)}
+.nav-item.active{color:var(--green);border-left-color:var(--green);background:var(--green-dim)}
+.nav-icon{font-size:1rem;width:20px;text-align:center}
+.sidebar-bottom{margin-top:auto;padding:1rem 1.5rem;border-top:1px solid var(--border)}
+.user-pill{display:flex;align-items:center;gap:10px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:#07100a}
+.user-name{font-size:.83rem;color:var(--text)}
+.user-role{font-size:.72rem;color:var(--muted)}
+
+/* MAIN */
+.main{margin-left:var(--sidebar);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{
+  padding:1.2rem 2rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(7,16,10,.8);backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:40;
+}
+.topbar-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--white)}
+.topbar-actions{display:flex;gap:.75rem;align-items:center}
+.btn{border:none;border-radius:8px;padding:9px 18px;font-size:.85rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn-primary{background:var(--green);color:#07100a}
+.btn-primary:hover{box-shadow:0 6px 20px rgba(46,239,138,.3);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--muted);color:var(--text)}
+.btn-sm{padding:6px 14px;font-size:.78rem}
+
+.content{padding:2rem;flex:1}
+
+/* SCREENS */
+.screen{display:none}
+.screen.active{display:block}
+
+/* SETUP SCREEN */
+.setup-wrap{max-width:520px;margin:4rem auto;text-align:center}
+.setup-wrap h2{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--white);margin-bottom:.5rem}
+.setup-wrap p{color:var(--muted);margin-bottom:2rem}
+.setup-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;text-align:left}
+label{font-size:.78rem;color:var(--muted);display:block;margin-bottom:6px;letter-spacing:.05em;text-transform:uppercase}
+input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;transition:border-color .2s;margin-bottom:1rem}
+input:focus{border-color:var(--green)}
+input::placeholder{color:var(--muted)}
+.setup-status{display:none;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;font-size:.85rem;margin-top:1rem}
+.setup-status.show{display:flex}
+.setup-status.loading{background:rgba(46,239,138,.07);border:1px solid rgba(46,239,138,.2);color:var(--green)}
+.setup-status.error{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.2);color:var(--red)}
+.setup-status.success{background:rgba(46,239,138,.07);border:1px solid rgba(46,239,138,.2);color:var(--green)}
+.spinner{width:15px;height:15px;border:2px solid transparent;border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;position:relative;overflow:hidden;transition:border-color .3s}
+.kpi-card:hover{border-color:rgba(46,239,138,.3)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.kpi-card.blue::before{background:linear-gradient(90deg,var(--blue),transparent)}
+.kpi-card.amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+.kpi-card.red::before{background:linear-gradient(90deg,var(--red),transparent)}
+.kpi-label{font-size:.75rem;color:var(--muted);margin-bottom:.6rem;letter-spacing:.04em}
+.kpi-value{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--white);line-height:1;margin-bottom:.3rem}
+.kpi-sub{font-size:.75rem;color:var(--muted)}
+.kpi-delta{font-size:.78rem;font-weight:500;margin-top:.4rem}
+.kpi-delta.up{color:var(--green)}
+.kpi-delta.down{color:var(--red)}
+
+/* SECTION HEADER */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem}
+.section-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--white)}
+
+/* TABLE */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:.855rem}
+thead th{background:var(--card2);color:var(--muted);padding:12px 16px;text-align:left;font-weight:500;font-size:.78rem;letter-spacing:.04em;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:13px 16px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .15s;cursor:pointer}
+tbody tr:hover td{background:rgba(46,239,138,.03)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.badge-green{background:rgba(46,239,138,.12);color:var(--green)}
+.badge-blue{background:rgba(56,189,248,.12);color:var(--blue)}
+.badge-amber{background:rgba(251,191,36,.12);color:var(--amber)}
+.badge-red{background:rgba(248,113,113,.12);color:var(--red)}
+.badge-muted{background:rgba(107,143,116,.1);color:var(--muted)}
+
+/* PROJECT DETAIL */
+.back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem;cursor:pointer;margin-bottom:1.5rem;transition:color .2s}
+.back-btn:hover{color:var(--text)}
+.detail-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem}
+.detail-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem}
+.detail-card-title{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:var(--white);margin-bottom:1.2rem;display:flex;align-items:center;gap:8px}
+.field-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:.875rem}
+.field-row:last-child{border:none}
+.field-label{color:var(--muted)}
+.field-value{color:var(--white);font-weight:500;text-align:right}
+.savings-hero{text-align:center;padding:1.5rem;background:var(--green-dim);border:1px solid rgba(46,239,138,.2);border-radius:12px;margin-bottom:1rem}
+.savings-amount{font-family:'Syne',sans-serif;font-size:2.8rem;font-weight:800;color:var(--green);line-height:1}
+.savings-pct{font-size:1.1rem;color:var(--green);margin-top:.3rem}
+.savings-label{font-size:.8rem;color:var(--muted);margin-top:.4rem}
+
+/* BENCHMARK */
+.benchmark-bar{margin:1rem 0}
+.bm-labels{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:.4rem}
+.bm-track{height:8px;background:var(--border);border-radius:999px;position:relative}
+.bm-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--green),var(--blue))}
+.bm-marker{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;border:2px solid var(--amber);background:var(--bg);transform:translateX(-50%)}
+.bm-values{display:flex;justify-content:space-between;font-size:.72rem;margin-top:.4rem}
+.bm-p25{color:var(--muted)}
+.bm-med{color:var(--text);font-weight:500}
+.bm-p75{color:var(--muted)}
+
+/* AI INSIGHT */
+.ai-insight{background:linear-gradient(135deg,rgba(46,239,138,.06),rgba(56,189,248,.06));border:1px solid rgba(46,239,138,.2);border-radius:12px;padding:1.2rem}
+.ai-tag{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--green);margin-bottom:.6rem;font-weight:600}
+.ai-text{font-size:.875rem;line-height:1.7;color:var(--text);font-weight:300}
+
+/* AI STREAMING */
+.ai-stream-box{background:linear-gradient(135deg,rgba(46,239,138,.05),rgba(56,189,248,.04));border:1px solid rgba(46,239,138,.2);border-radius:12px;padding:1.4rem;min-height:80px;font-size:.88rem;line-height:1.8;color:var(--text);font-weight:300;white-space:pre-wrap;word-break:break-word}
+.ai-stream-box.loading{color:var(--muted)}
+.ai-cursor{display:inline-block;width:2px;height:1em;background:var(--green);margin-left:2px;animation:blink .8s step-end infinite;vertical-align:text-bottom}
+@keyframes blink{50%{opacity:0}}
+.ai-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem}
+.ai-panel-title{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:var(--white);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.ai-select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;margin-bottom:1rem}
+.ai-select:focus{border-color:var(--green)}
+textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;resize:vertical;min-height:80px;margin-bottom:1rem;line-height:1.6}
+textarea:focus{border-color:var(--green)}
+.pdf-extract-result{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin-top:1rem;font-size:.83rem;line-height:1.7;color:var(--text)}
+.extracted-field{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:.83rem}
+.extracted-field:last-child{border:none}
+
+.upload-zone{border:2px dashed var(--border);border-radius:14px;padding:3rem 2rem;text-align:center;cursor:pointer;transition:all .3s;background:var(--card)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--green);background:var(--green-dim)}
+.upload-icon{font-size:2.5rem;margin-bottom:1rem}
+.upload-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--white);margin-bottom:.4rem}
+.upload-sub{font-size:.85rem;color:var(--muted)}
+.upload-types{font-size:.75rem;color:var(--muted);margin-top:.5rem}
+
+/* CHART (SVG bar) */
+.chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem}
+.chart-title{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:var(--white);margin-bottom:1.2rem}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:120px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.bar-inner{width:100%;border-radius:4px 4px 0 0;transition:height .6s ease;min-height:4px}
+.bar-lbl{font-size:.65rem;color:var(--muted);white-space:nowrap}
+.bar-val{font-size:.68rem;color:var(--text);font-weight:500}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:4rem 2rem;color:var(--muted)}
+.empty-icon{font-size:2.5rem;margin-bottom:1rem}
+.empty h3{font-family:'Syne',sans-serif;color:var(--text);margin-bottom:.5rem}
+
+/* LOADING OVERLAY */
+.loading-overlay{position:fixed;inset:0;background:rgba(7,16,10,.8);z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1rem}
+.loading-overlay.show{display:flex}
+.loading-text{color:var(--green);font-size:.95rem}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 20px;font-size:.875rem;color:var(--text);z-index:300;transform:translateY(20px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:rgba(46,239,138,.3);color:var(--green)}
+.toast.error{border-color:rgba(248,113,113,.3);color:var(--red)}
+
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .detail-grid{grid-template-columns:1fr}
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">Procure<span>Save</span></div>
+  <div class="sidebar-section">Main</div>
+  <a class="nav-item active" onclick="showScreen('dashboard')" id="nav-dashboard">
+    <span class="nav-icon">📊</span> Dashboard
+  </a>
+  <a class="nav-item" onclick="showScreen('projects')" id="nav-projects">
+    <span class="nav-icon">📁</span> Saving Projects
+  </a>
+  <a class="nav-item" onclick="showScreen('upload')" id="nav-upload">
+    <span class="nav-icon">⬆️</span> Upload Offer
+  </a>
+  <div class="sidebar-section">Data</div>
+  <a class="nav-item" onclick="showScreen('suppliers')" id="nav-suppliers">
+    <span class="nav-icon">🏢</span> Suppliers
+  </a>
+  <a class="nav-item" onclick="showScreen('benchmark')" id="nav-benchmark">
+    <span class="nav-icon">📈</span> Benchmarks
+  </a>
+  <a class="nav-item" onclick="showScreen('ai')" id="nav-ai">
+    <span class="nav-icon">🤖</span> AI Insights
+  </a>
+  <div class="sidebar-section">Settings</div>
+  <a class="nav-item" onclick="showScreen('setup')" id="nav-setup">
+    <span class="nav-icon">🔑</span> Airtable Setup
+  </a>
+  <div class="sidebar-bottom">
+    <div class="user-pill">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div>
+        <div class="user-name" id="user-name">Nicht verbunden</div>
+        <div class="user-role" id="user-company">–</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" onclick="refreshData()">↻ Aktualisieren</button>
+      <button class="btn btn-primary btn-sm" onclick="showScreen('upload')">+ Offer Upload</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- SETUP SCREEN -->
+    <div class="screen active" id="screen-setup">
+      <div class="setup-wrap">
+        <div style="font-size:3rem;margin-bottom:1rem">🔑</div>
+        <h2>Airtable verbinden</h2>
+        <p>Gib deinen API Token und deine Base ID ein um loszulegen.</p>
+        <div class="setup-card">
+          <label>Personal Access Token</label>
+          <input type="password" id="setup-token" placeholder="pat_xxxxxxxxxxxx..."/>
+          <label>Base ID</label>
+          <input type="text" id="setup-baseid" placeholder="appXXXXXXXXXXXXXX" value="appk283F6HEiPeGiy"/>
+          <label>Anthropic API Key (für AI Insights)</label>
+          <input type="password" id="setup-anthropic" placeholder="sk-ant-..."/>
+          <button class="btn btn-primary" style="width:100%" onclick="connectAndLoad()">Verbinden & Dashboard laden</button>
+          <div class="setup-status" id="setup-status"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD SCREEN -->
+    <div class="screen" id="screen-dashboard">
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi-card green"><div class="kpi-label">Gesamte Savings</div><div class="kpi-value" id="kpi-savings">–</div><div class="kpi-sub">realisierte Einsparungen</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Saving Projects</div><div class="kpi-value" id="kpi-projects">–</div><div class="kpi-sub">gesamt</div></div>
+        <div class="kpi-card amber"><div class="kpi-label">In Verhandlung</div><div class="kpi-value" id="kpi-active">–</div><div class="kpi-sub">aktive Projekte</div></div>
+        <div class="kpi-card red"><div class="kpi-label">Ø Savings %</div><div class="kpi-value" id="kpi-avg-pct">–</div><div class="kpi-sub">pro Projekt</div></div>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-title">Savings nach Projekt (Top 8)</div>
+        <div class="bar-chart" id="savings-chart"></div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Aktuelle Projekte</div>
+        <button class="btn btn-ghost btn-sm" onclick="showScreen('projects')">Alle anzeigen →</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Projekt</th><th>Kategorie</th><th>Status</th><th>Initial</th><th>Final</th><th>Savings €</th><th>Savings %</th></tr></thead>
+          <tbody id="dashboard-projects-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PROJECTS SCREEN -->
+    <div class="screen" id="screen-projects">
+      <div class="section-header">
+        <div class="section-title">Alle Saving Projects</div>
+        <input type="text" id="projects-search" placeholder="🔍 Suchen..." style="width:220px;margin:0;padding:8px 12px;font-size:.83rem"/>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Projektname</th><th>Kategorie</th><th>Region</th><th>Lieferant</th><th>Status</th><th>Initial €</th><th>Final €</th><th>Savings €</th><th>Savings %</th></tr></thead>
+          <tbody id="projects-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PROJECT DETAIL SCREEN -->
+    <div class="screen" id="screen-detail">
+      <div class="back-btn" onclick="showScreen('projects')">← Zurück zu Projekten</div>
+      <div id="detail-content"></div>
+    </div>
+
+    <!-- UPLOAD SCREEN -->
+    <div class="screen" id="screen-upload">
+      <div style="max-width:600px">
+        <div class="section-title" style="margin-bottom:1.5rem">Offer Upload</div>
+        <div class="detail-card">
+          <div class="detail-card-title">📋 Projekt auswählen</div>
+          <label>Saving Project</label>
+          <select id="upload-project-select" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;margin-bottom:1rem">
+            <option value="">– Projekt wählen –</option>
+          </select>
+          <label>Offer Typ</label>
+          <select id="upload-offer-type" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;margin-bottom:0">
+            <option value="Initial">Initial Offer</option>
+            <option value="Final">Final Offer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="detail-card">
+          <div class="detail-card-title">📎 PDF hochladen</div>
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <div class="upload-icon">📄</div>
+            <div class="upload-title">PDF hierher ziehen oder klicken</div>
+            <div class="upload-sub">Angebots-PDF wird automatisch analysiert</div>
+            <div class="upload-types">PDF, max. 10 MB</div>
+          </div>
+          <input type="file" id="file-input" accept=".pdf" style="display:none" onchange="handleFileSelect(event)"/>
+          <div id="file-selected" style="display:none;margin-top:1rem;padding:12px;background:var(--green-dim);border:1px solid rgba(46,239,138,.2);border-radius:8px;font-size:.85rem;color:var(--green)"></div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-card-title">✏️ Manuell erfassen / korrigieren</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div><label>Lieferant</label><input type="text" id="f-supplier" placeholder="Supplier Name"/></div>
+            <div><label>Währung</label><input type="text" id="f-currency" placeholder="EUR"/></div>
+            <div><label>Gesamtpreis</label><input type="number" id="f-total" placeholder="0.00"/></div>
+            <div><label>Tagessatz</label><input type="number" id="f-dayrate" placeholder="0.00"/></div>
+            <div><label>Projekttage</label><input type="number" id="f-days" placeholder="0"/></div>
+            <div><label>Startdatum</label><input type="date" id="f-start"/></div>
+          </div>
+          <div style="margin-top:1rem"><label>Scope / Leistungsumfang</label><input type="text" id="f-scope" placeholder="Beschreibung..."/></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:14px;font-size:1rem" onclick="saveOffer()">💾 Offer speichern</button>
+      </div>
+    </div>
+
+    <!-- SUPPLIERS SCREEN -->
+    <div class="screen" id="screen-suppliers">
+      <div class="section-header">
+        <div class="section-title">Suppliers</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Supplier Name</th><th>Region</th><th>Kategorien</th><th>Projekte</th></tr></thead>
+          <tbody id="suppliers-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BENCHMARK SCREEN -->
+    <div class="screen" id="screen-benchmark">
+      <div class="section-header"><div class="section-title">Benchmark Daten</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kategorie</th><th>Region</th><th>Pricing Model</th><th>Währung</th><th>P25</th><th>Median</th><th>P75</th><th>Sample Size</th><th>Konfidenz</th></tr></thead>
+          <tbody id="benchmark-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AI SCREEN -->
+    <div class="screen" id="screen-ai">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem">
+
+        <!-- Benchmark Insight -->
+        <div class="ai-panel">
+          <div class="ai-panel-title">📊 Benchmark Insight</div>
+          <label>Projekt auswählen</label>
+          <select class="ai-select" id="ai-bm-project">
+            <option value="">– Projekt wählen –</option>
+          </select>
+          <button class="btn btn-primary" style="width:100%;margin-bottom:1rem" onclick="runBenchmarkInsight()">🤖 Benchmark analysieren</button>
+          <div class="ai-stream-box" id="ai-bm-output">Wähle ein Projekt und klicke auf "Benchmark analysieren".</div>
+        </div>
+
+        <!-- Verhandlungsstrategie -->
+        <div class="ai-panel">
+          <div class="ai-panel-title">🎯 Verhandlungsstrategie</div>
+          <label>Projekt auswählen</label>
+          <select class="ai-select" id="ai-neg-project">
+            <option value="">– Projekt wählen –</option>
+          </select>
+          <button class="btn btn-primary" style="width:100%;margin-bottom:1rem" onclick="runNegotiationStrategy()">🤖 Strategie generieren</button>
+          <div class="ai-stream-box" id="ai-neg-output">Wähle ein Projekt für eine AI-Verhandlungsstrategie.</div>
+        </div>
+
+        <!-- Sparpotenzial -->
+        <div class="ai-panel">
+          <div class="ai-panel-title">💰 Sparpotenzial Analyse</div>
+          <label>Projekt auswählen</label>
+          <select class="ai-select" id="ai-sav-project">
+            <option value="">– Projekt wählen –</option>
+          </select>
+          <button class="btn btn-primary" style="width:100%;margin-bottom:1rem" onclick="runSavingsAnalysis()">🤖 Potenzial berechnen</button>
+          <div class="ai-stream-box" id="ai-sav-output">Wähle ein Projekt für eine Sparpotenzial-Analyse.</div>
+        </div>
+
+        <!-- PDF Extractor -->
+        <div class="ai-panel">
+          <div class="ai-panel-title">📄 Offer PDF auslesen</div>
+          <label>PDF Text einfügen (aus Angebot kopiert)</label>
+          <textarea id="ai-pdf-text" placeholder="Füge hier den Text aus dem Angebots-PDF ein (Strg+A, Strg+C aus PDF Reader)..."></textarea>
+          <button class="btn btn-primary" style="width:100%;margin-bottom:1rem" onclick="runPdfExtract()">🤖 Felder extrahieren</button>
+          <div id="ai-pdf-output" style="display:none"></div>
+        </div>
+
+      </div>
+    </div>
+
+
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner" style="width:32px;height:32px;border-width:3px;border-top-color:var(--green)"></div>
+  <div class="loading-text" id="loading-text">Lade Daten...</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let TOKEN = '';
+let BASE_ID = 'appk283F6HEiPeGiy';
+let DB = { projects:[], offers:[], suppliers:[], benchmarks:[], companies:[], users:[], currencies:[] };
+let currentProject = null;
+
+// ── AIRTABLE API ──
+async function airtableFetch(table, params='') {
+  const url = `https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(table)}?pageSize=100${params}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
+  if (!res.ok) throw new Error(`${res.status} ${table}`);
+  const data = await res.json();
+  return (data.records || []).map(r => ({ id: r.id, ...r.fields }));
+}
+
+async function airtableCreate(table, fields) {
+  const res = await fetch(`https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(table)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return await res.json();
+}
+
+// ── CONNECT ──
+async function connectAndLoad() {
+  ANTHROPIC_KEY = document.getElementById('setup-anthropic')?.value?.trim() || '';
+  TOKEN = document.getElementById('setup-token').value.trim();
+  BASE_ID = document.getElementById('setup-baseid').value.trim() || 'appk283F6HEiPeGiy';
+  if (!TOKEN) { showSetupStatus('error','Token eingeben'); return; }
+  showSetupStatus('loading','Verbinde mit Airtable...');
+  try {
+    await loadAllData();
+    showSetupStatus('success','Verbunden! Lade Dashboard...');
+    setTimeout(() => {
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+      document.getElementById('screen-dashboard').classList.add('active');
+      document.getElementById('nav-dashboard').classList.add('active');
+      document.getElementById('topbar-title').textContent = 'Dashboard';
+      renderDashboard();
+    }, 800);
+  } catch(e) {
+    showSetupStatus('error', e.message);
+  }
+}
+
+async function loadAllData() {
+  showLoading('Lade Projekte...');
+  try {
+    // Load all tables in parallel (gracefully handle missing ones)
+    const results = await Promise.allSettled([
+      airtableFetch('Saving Project'),
+      airtableFetch('Offer'),
+      airtableFetch('Supplier'),
+      airtableFetch('Benchmark'),
+      airtableFetch('Company'),
+      airtableFetch('User'),
+      airtableFetch('Currency'),
+    ]);
+    DB.projects   = results[0].status==='fulfilled' ? results[0].value : [];
+    DB.offers     = results[1].status==='fulfilled' ? results[1].value : [];
+    DB.suppliers  = results[2].status==='fulfilled' ? results[2].value : [];
+    DB.benchmarks = results[3].status==='fulfilled' ? results[3].value : [];
+    DB.companies  = results[4].status==='fulfilled' ? results[4].value : [];
+    DB.users      = results[5].status==='fulfilled' ? results[5].value : [];
+    DB.currencies = results[6].status==='fulfilled' ? results[6].value : [];
+    updateUserInfo();
+    populateUploadSelect();
+  } finally {
+    hideLoading();
+  }
+}
+
+async function refreshData() {
+  if (!TOKEN) { showScreen('setup'); return; }
+  await loadAllData();
+  const cur = document.querySelector('.screen.active');
+  if (cur) renderCurrentScreen();
+  showToast('Daten aktualisiert ✓', 'success');
+}
+
+function renderCurrentScreen() {
+  const active = document.querySelector('.nav-item.active');
+  if (!active) return;
+  const id = active.id.replace('nav-','');
+  if (id==='dashboard') renderDashboard();
+  else if (id==='projects') renderProjects();
+  else if (id==='suppliers') renderSuppliers();
+  else if (id==='benchmark') renderBenchmark();
+}
+
+// ── NAVIGATION ──
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  const nav = document.getElementById('nav-'+name);
+  if (nav) nav.classList.add('active');
+  const titles = { dashboard:'Dashboard', projects:'Saving Projects', detail:'Projekt Detail', upload:'Offer Upload', suppliers:'Suppliers', benchmark:'Benchmarks', setup:'Airtable Setup' };
+  document.getElementById('topbar-title').textContent = titles[name]||name;
+  if (name==='dashboard') renderDashboard();
+  else if (name==='projects') renderProjects();
+  else if (name==='suppliers') renderSuppliers();
+  else if (name==='benchmark') renderBenchmark();
+}
+
+// ── USER INFO ──
+function updateUserInfo() {
+  if (DB.users.length) {
+    const u = DB.users[0];
+    const name = u['Name'] || u['User'] || u['Email'] || 'User';
+    document.getElementById('user-name').textContent = name;
+    document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+  }
+  if (DB.companies.length) {
+    const c = DB.companies[0];
+    document.getElementById('user-company').textContent = c['Company Name'] || c['Name'] || '–';
+  }
+}
+
+// ── HELPERS ──
+function fmt(n) {
+  if (n===undefined||n===null||n==='') return '–';
+  const num = parseFloat(n);
+  if (isNaN(num)) return n;
+  return new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(num);
+}
+function fmtPct(n) {
+  if (n===undefined||n===null||n==='') return '–';
+  const num = parseFloat(n);
+  if (isNaN(num)) return '–';
+  return num.toFixed(1)+'%';
+}
+function statusBadge(s) {
+  if (!s) return '<span class="badge badge-muted">–</span>';
+  const map = { 'Draft':'badge-muted','In Negotiation':'badge-amber','Final':'badge-blue','Closed':'badge-green' };
+  const cls = map[s]||'badge-muted';
+  return `<span class="badge ${cls}">${s}</span>`;
+}
+function getField(obj, ...keys) {
+  for (const k of keys) { if (obj[k]!==undefined && obj[k]!==null && obj[k]!=='') return obj[k]; }
+  return null;
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const projects = DB.projects;
+  // KPIs
+  let totalSavings=0, activeCount=0, pctSum=0, pctCount=0;
+  projects.forEach(p => {
+    const s = parseFloat(getField(p,'Savings €','Savings','savings_eur','Savings EUR') || 0);
+    if (!isNaN(s)) totalSavings += s;
+    const status = getField(p,'Status','status');
+    if (status==='In Negotiation') activeCount++;
+    const pct = parseFloat(getField(p,'Savings %','savings_pct','Savings Percent') || 0);
+    if (!isNaN(pct) && pct>0) { pctSum+=pct; pctCount++; }
+  });
+  document.getElementById('kpi-savings').textContent = fmt(totalSavings);
+  document.getElementById('kpi-projects').textContent = projects.length;
+  document.getElementById('kpi-active').textContent = activeCount;
+  document.getElementById('kpi-avg-pct').textContent = pctCount ? fmtPct(pctSum/pctCount) : '–';
+
+  // Chart
+  const top8 = [...projects]
+    .filter(p=>parseFloat(getField(p,'Savings €','Savings') || 0)>0)
+    .sort((a,b)=>parseFloat(getField(b,'Savings €','Savings')||0)-parseFloat(getField(a,'Savings €','Savings')||0))
+    .slice(0,8);
+  const maxSav = Math.max(...top8.map(p=>parseFloat(getField(p,'Savings €','Savings')||0)),1);
+  document.getElementById('savings-chart').innerHTML = top8.length
+    ? top8.map(p => {
+        const s = parseFloat(getField(p,'Savings €','Savings')||0);
+        const pct = Math.max((s/maxSav)*100,4);
+        const name = (getField(p,'Project Title','Project Name','Name','Title')||'–').substring(0,12);
+        return `<div class="bar-col">
+          <div class="bar-val">${s>0?fmt(s):''}</div>
+          <div class="bar-inner" style="height:${pct}%;background:linear-gradient(180deg,var(--green),var(--green2))"></div>
+          <div class="bar-lbl">${name}</div>
+        </div>`;
+      }).join('')
+    : '<div style="color:var(--muted);font-size:.85rem;margin:auto">Noch keine Savings-Daten</div>';
+
+  // Table (top 5)
+  const tbody = document.getElementById('dashboard-projects-tbody');
+  const recent = projects.slice(0,5);
+  if (!recent.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:2rem">Keine Projekte gefunden</td></tr>'; return; }
+  tbody.innerHTML = recent.map(p => projectRow(p)).join('');
+}
+
+function projectRow(p) {
+  const name = getField(p,'Project Title','Project Name','Name','Title') || '–';
+  const cat  = getField(p,'Category','Service Type','category') || '–';
+  const status = getField(p,'Status','status') || '';
+  const init = getField(p,'Initial Offer Total','Initial Total','initial_total');
+  const final = getField(p,'Final Offer Total','Final Total','final_total');
+  const sav  = getField(p,'Savings €','Savings','savings_eur');
+  const pct  = getField(p,'Savings %','savings_pct','Savings Percent');
+  return `<tr onclick="showProjectDetail('${p.id}')">
+    <td><strong style="color:var(--white)">${name}</strong></td>
+    <td><span class="badge badge-muted">${cat}</span></td>
+    <td>${statusBadge(status)}</td>
+    <td>${init!==null?fmt(init):'–'}</td>
+    <td>${final!==null?fmt(final):'–'}</td>
+    <td style="color:var(--green);font-weight:600">${sav!==null?fmt(sav):'–'}</td>
+    <td style="color:var(--green)">${pct!==null?fmtPct(pct):'–'}</td>
+  </tr>`;
+}
+
+// ── PROJECTS ──
+function renderProjects() {
+  renderProjectsTable(DB.projects);
+  document.getElementById('projects-search').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    const filtered = DB.projects.filter(p => {
+      const name = (getField(p,'Project Title','Project Name','Name','Title')||'').toLowerCase();
+      const cat = (getField(p,'Category','Service Type')||'').toLowerCase();
+      return name.includes(q)||cat.includes(q);
+    });
+    renderProjectsTable(filtered);
+  });
+}
+
+function renderProjectsTable(projects) {
+  const tbody = document.getElementById('projects-tbody');
+  if (!projects.length) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:2rem">Keine Projekte gefunden</td></tr>'; return; }
+  tbody.innerHTML = projects.map(p => {
+    const name = getField(p,'Project Title','Project Name','Name','Title') || '–';
+    const cat  = getField(p,'Category','Service Type') || '–';
+    const region = getField(p,'Region','Country') || '–';
+    const supplier = getField(p,'Supplier','supplier_name') || '–';
+    const status = getField(p,'Status') || '';
+    const init = getField(p,'Initial Offer Total','Initial Total','initial_total');
+    const final = getField(p,'Final Offer Total','Final Total','final_total');
+    const sav  = getField(p,'Savings €','Savings');
+    const pct  = getField(p,'Savings %','savings_pct');
+    return `<tr onclick="showProjectDetail('${p.id}')">
+      <td><strong style="color:var(--white)">${name}</strong></td>
+      <td><span class="badge badge-muted">${cat}</span></td>
+      <td>${region}</td>
+      <td>${supplier}</td>
+      <td>${statusBadge(status)}</td>
+      <td>${init!==null?fmt(init):'–'}</td>
+      <td>${final!==null?fmt(final):'–'}</td>
+      <td style="color:var(--green);font-weight:600">${sav!==null?fmt(sav):'–'}</td>
+      <td style="color:var(--green)">${pct!==null?fmtPct(pct):'–'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── PROJECT DETAIL ──
+function showProjectDetail(id) {
+  currentProject = DB.projects.find(p=>p.id===id);
+  if (!currentProject) return;
+  const p = currentProject;
+  const name = getField(p,'Project Title','Project Name','Name','Title') || '–';
+  const cat  = getField(p,'Category','Service Type') || '–';
+  const region = getField(p,'Region','Country') || '–';
+  const status = getField(p,'Status') || '';
+  const currency = getField(p,'Currency') || 'EUR';
+  const init = getField(p,'Initial Offer Total','Initial Total','initial_total');
+  const final = getField(p,'Final Offer Total','Final Total','final_total');
+  const sav  = getField(p,'Savings €','Savings');
+  const pct  = getField(p,'Savings %','savings_pct');
+  const p25  = getField(p,'Benchmark P25','P25');
+  const med  = getField(p,'Benchmark Median','Median','P50');
+  const p75  = getField(p,'Benchmark P75','P75');
+  const ai   = getField(p,'AI Benchmark Insight','AI Insight','ai_insight');
+
+  // related offers
+  const relOffers = DB.offers.filter(o => {
+    const link = o['Saving Project'];
+    if (!link) return false;
+    if (Array.isArray(link)) return link.includes(p.id);
+    return link===p.id||link===name;
+  });
+
+  const hasBenchmark = p25||med||p75;
+  const markerPct = (init && med) ? Math.min(Math.max(((parseFloat(init)-parseFloat(p25||0))/(parseFloat(p75||init)-parseFloat(p25||init)+1))*100,5),95) : 50;
+
+  document.getElementById('detail-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap">
+      <h2 style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--white);flex:1">${name}</h2>
+      ${statusBadge(status)}
+      <span class="badge badge-muted">${cat}</span>
+      <span class="badge badge-muted">📍 ${region}</span>
+    </div>
+    <div class="detail-grid">
+      <div>
+        ${(sav!==null||pct!==null)?`
+        <div class="savings-hero">
+          <div style="font-size:.8rem;color:var(--muted);margin-bottom:.5rem">REALIZED SAVINGS</div>
+          <div class="savings-amount">${sav!==null?fmt(sav):'–'}</div>
+          <div class="savings-pct">${pct!==null?fmtPct(pct)+' gespart':''}</div>
+        </div>`:''}
+
+        <div class="detail-card">
+          <div class="detail-card-title">💰 Verhandlungs-Übersicht</div>
+          <div class="field-row"><span class="field-label">Initial Offer Total</span><span class="field-value">${init!==null?fmt(init):'–'}</span></div>
+          <div class="field-row"><span class="field-label">Final Offer Total</span><span class="field-value">${final!==null?fmt(final):'–'}</span></div>
+          <div class="field-row"><span class="field-label">Savings €</span><span class="field-value" style="color:var(--green)">${sav!==null?fmt(sav):'–'}</span></div>
+          <div class="field-row"><span class="field-label">Savings %</span><span class="field-value" style="color:var(--green)">${pct!==null?fmtPct(pct):'–'}</span></div>
+          <div class="field-row"><span class="field-label">Währung</span><span class="field-value">${currency}</span></div>
+        </div>
+
+        ${relOffers.length?`
+        <div class="detail-card">
+          <div class="detail-card-title">📎 Angebote (${relOffers.length})</div>
+          ${relOffers.map(o=>{
+            const otype=getField(o,'Offer Type','Type')||'–';
+            const ototal=getField(o,'Total Price','total_price');
+            const osupp=getField(o,'Supplier','supplier_name')||'–';
+            const needs=getField(o,'Needs Review');
+            return `<div class="field-row">
+              <span class="field-label">${otype} – ${osupp}</span>
+              <span class="field-value" style="display:flex;align-items:center;gap:8px">
+                ${ototal!==null?fmt(ototal):'–'}
+                ${needs?'<span class="badge badge-amber">Review</span>':''}
+              </span>
+            </div>`;
+          }).join('')}
+        </div>`:''}
+      </div>
+
+      <div>
+        ${hasBenchmark?`
+        <div class="detail-card">
+          <div class="detail-card-title">📊 Benchmark Vergleich</div>
+          <div class="benchmark-bar">
+            <div class="bm-labels"><span>P25</span><span>Median</span><span>P75</span></div>
+            <div class="bm-track">
+              <div class="bm-fill" style="width:100%"></div>
+              <div class="bm-marker" style="left:${markerPct}%" title="Dein Initial Offer"></div>
+            </div>
+            <div class="bm-values">
+              <span class="bm-p25">${p25!==null?fmt(p25):'–'}</span>
+              <span class="bm-med">${med!==null?fmt(med):'–'}</span>
+              <span class="bm-p75">${p75!==null?fmt(p75):'–'}</span>
+            </div>
+          </div>
+          <div style="font-size:.75rem;color:var(--muted);margin-top:.5rem">🟡 = Dein Initial Offer</div>
+        </div>`:`
+        <div class="detail-card">
+          <div class="detail-card-title">📊 Benchmark</div>
+          <div style="color:var(--muted);font-size:.85rem">Noch kein Benchmark für dieses Projekt verfügbar.</div>
+        </div>`}
+
+        ${ai?`
+        <div class="detail-card">
+          <div class="detail-card-title">🤖 AI Insight</div>
+          <div class="ai-insight">
+            <div class="ai-tag">AI Benchmark Insight</div>
+            <div class="ai-text">${ai}</div>
+          </div>
+        </div>`:''}
+
+        <div class="detail-card">
+          <div class="detail-card-title">ℹ️ Projekt Details</div>
+          <div class="field-row"><span class="field-label">Kategorie</span><span class="field-value">${cat}</span></div>
+          <div class="field-row"><span class="field-label">Region</span><span class="field-value">${region}</span></div>
+          <div class="field-row"><span class="field-label">Status</span><span class="field-value">${statusBadge(status)}</span></div>
+          ${getField(p,'Supplier')?`<div class="field-row"><span class="field-label">Lieferant</span><span class="field-value">${getField(p,'Supplier')}</span></div>`:''}
+        </div>
+      </div>
+    </div>`;
+
+  showScreen('detail');
+  document.getElementById('nav-projects').classList.add('active');
+}
+
+// ── SUPPLIERS ──
+function renderSuppliers() {
+  const tbody = document.getElementById('suppliers-tbody');
+  if (!DB.suppliers.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:2rem">Keine Supplier-Daten</td></tr>'; return; }
+  tbody.innerHTML = DB.suppliers.map(s => {
+    const name = getField(s,'Supplier Name','Name') || '–';
+    const region = getField(s,'Region') || '–';
+    const cats = getField(s,'Categories','Category') || '–';
+    const projCount = DB.projects.filter(p=>(getField(p,'Supplier')||'').toString().includes(name)).length;
+    return `<tr>
+      <td><strong style="color:var(--white)">${name}</strong></td>
+      <td>${region}</td>
+      <td>${cats}</td>
+      <td>${projCount||'–'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── BENCHMARK ──
+function renderBenchmark() {
+  const tbody = document.getElementById('benchmark-tbody');
+  if (!DB.benchmarks.length) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:2rem">Keine Benchmark-Daten</td></tr>'; return; }
+  tbody.innerHTML = DB.benchmarks.map(b => {
+    return `<tr>
+      <td>${getField(b,'Category')||'–'}</td>
+      <td>${getField(b,'Region')||'–'}</td>
+      <td>${getField(b,'Pricing Model')||'–'}</td>
+      <td>${getField(b,'Currency')||'–'}</td>
+      <td style="color:var(--muted)">${getField(b,'P25')!==null?fmt(getField(b,'P25')):'–'}</td>
+      <td style="color:var(--white);font-weight:600">${getField(b,'Median')!==null?fmt(getField(b,'Median')):'–'}</td>
+      <td style="color:var(--muted)">${getField(b,'P75')!==null?fmt(getField(b,'P75')):'–'}</td>
+      <td>${getField(b,'Sample Size')||'–'}</td>
+      <td>${getField(b,'Confidence Level')||'–'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── UPLOAD ──
+function populateUploadSelect() {
+  const sel = document.getElementById('upload-project-select');
+  sel.innerHTML = '<option value="">– Projekt wählen –</option>' +
+    DB.projects.map(p=>`<option value="${p.id}">${getField(p,'Project Title','Project Name','Name','Title')||p.id}</option>`).join('');
+}
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const div = document.getElementById('file-selected');
+  div.style.display = 'block';
+  div.textContent = `✓ ${file.name} (${(file.size/1024).toFixed(1)} KB) – bereit zum Speichern`;
+}
+
+async function saveOffer() {
+  if (!TOKEN) { showToast('Zuerst Airtable verbinden!','error'); showScreen('setup'); return; }
+  const projectId = document.getElementById('upload-project-select').value;
+  if (!projectId) { showToast('Bitte ein Projekt auswählen','error'); return; }
+  const fields = {
+    'Offer Type': document.getElementById('upload-offer-type').value,
+    'Total Price': parseFloat(document.getElementById('f-total').value)||undefined,
+    'Currency': document.getElementById('f-currency').value||undefined,
+    'Day Rate': parseFloat(document.getElementById('f-dayrate').value)||undefined,
+    'Project Days': parseFloat(document.getElementById('f-days').value)||undefined,
+    'Scope': document.getElementById('f-scope').value||undefined,
+  };
+  // Link to project
+  fields['Saving Project'] = [projectId];
+  // Remove undefined
+  Object.keys(fields).forEach(k => fields[k]===undefined && delete fields[k]);
+  showLoading('Speichere Offer...');
+  try {
+    await airtableCreate('Offer', fields);
+    await loadAllData();
+    showToast('Offer gespeichert ✓','success');
+    showScreen('projects');
+  } catch(e) {
+    showToast('Fehler: '+e.message,'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+// ── UI HELPERS ──
+function showSetupStatus(type, msg) {
+  const el = document.getElementById('setup-status');
+  el.className = 'setup-status show '+type;
+  el.innerHTML = type==='loading' ? `<div class="spinner"></div><span>${msg}</span>` : `<span>${type==='error'?'❌':'✅'} ${msg}</span>`;
+}
+function showLoading(msg='Laden...') {
+  document.getElementById('loading-text').textContent = msg;
+  document.getElementById('loading-overlay').classList.add('show');
+}
+function hideLoading() { document.getElementById('loading-overlay').classList.remove('show'); }
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show '+(type||'');
+  setTimeout(()=>t.className='toast',3000);
+}
+
+// ── AI ENGINE ──
+let ANTHROPIC_KEY = '';
+
+function getAnthropicKey() {
+  if (ANTHROPIC_KEY) return ANTHROPIC_KEY;
+  ANTHROPIC_KEY = document.getElementById('setup-anthropic')?.value?.trim() || '';
+  return ANTHROPIC_KEY;
+}
+
+async function claudeStream(prompt, outputEl, systemPrompt = '') {
+  const key = getAnthropicKey();
+  if (!key) {
+    outputEl.textContent = '⚠️ Anthropic API Key fehlt – bitte im Setup eingeben.';
+    outputEl.classList.remove('loading');
+    return;
+  }
+  outputEl.classList.add('loading');
+  outputEl.innerHTML = '<span class="ai-cursor"></span>';
+
+  try {
+    const body = {
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      stream: false,
+      messages: [{ role: 'user', content: prompt }]
+    };
+    if (systemPrompt) body.system = systemPrompt;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(()=>({}));
+      throw new Error(err?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data.content?.map(b => b.text||'').join('') || '';
+    outputEl.classList.remove('loading');
+    // Typewriter effect
+    outputEl.textContent = '';
+    let i = 0;
+    const type = () => {
+      if (i < text.length) {
+        outputEl.textContent += text[i++];
+        setTimeout(type, 8);
+      }
+    };
+    type();
+  } catch(e) {
+    outputEl.classList.remove('loading');
+    outputEl.textContent = '❌ Fehler: ' + e.message;
+  }
+}
+
+function projectDataSummary(p) {
+  const name    = getField(p,'Project Title','Project Name','Name','Title') || 'Unbekannt';
+  const cat     = getField(p,'Category','Service Type') || '–';
+  const region  = getField(p,'Region','Country') || '–';
+  const init    = getField(p,'Initial Offer Total','Initial Total','initial_total');
+  const final_  = getField(p,'Final Offer Total','Final Total','final_total');
+  const sav     = getField(p,'Savings €','Savings');
+  const pct     = getField(p,'Savings %','savings_pct');
+  const p25     = getField(p,'Benchmark P25','P25');
+  const med     = getField(p,'Benchmark Median','Median');
+  const p75     = getField(p,'Benchmark P75','P75');
+  const currency= getField(p,'Currency') || 'EUR';
+  const status  = getField(p,'Status') || '–';
+  return `Projekt: ${name}
+Kategorie: ${cat} | Region: ${region} | Status: ${status} | Währung: ${currency}
+Initial Offer: ${init||'–'} | Final Offer: ${final_||'–'}
+Savings €: ${sav||'–'} | Savings %: ${pct||'–'}
+Benchmark P25: ${p25||'–'} | Median: ${med||'–'} | P75: ${p75||'–'}`;
+}
+
+function getSelectedProject(selectId) {
+  const id = document.getElementById(selectId).value;
+  if (!id) return null;
+  return DB.projects.find(p=>p.id===id) || null;
+}
+
+async function runBenchmarkInsight() {
+  const p = getSelectedProject('ai-bm-project');
+  const out = document.getElementById('ai-bm-output');
+  if (!p) { out.textContent = '⚠️ Bitte ein Projekt auswählen.'; return; }
+  const data = projectDataSummary(p);
+  await claudeStream(
+    `Analysiere folgendes Procurement-Projekt und erkläre den Benchmark-Vergleich auf Deutsch:\n\n${data}\n\nGib eine klare, präzise Analyse (max. 200 Wörter): Wie liegt das Initial Offer im Vergleich zu P25/Median/P75? Was bedeutet das für den Verhandlungsspielraum? Nutze konkrete Zahlen.`,
+    out,
+    'Du bist ein Procurement-Experte. Antworte immer auf Deutsch, präzise und handlungsorientiert.'
+  );
+}
+
+async function runNegotiationStrategy() {
+  const p = getSelectedProject('ai-neg-project');
+  const out = document.getElementById('ai-neg-output');
+  if (!p) { out.textContent = '⚠️ Bitte ein Projekt auswählen.'; return; }
+  const data = projectDataSummary(p);
+  await claudeStream(
+    `Erstelle eine konkrete Verhandlungsstrategie für folgendes Procurement-Projekt auf Deutsch:\n\n${data}\n\nGib 3-5 konkrete Verhandlungstaktiken mit klaren Argumenten und Zielpreisen. Nutze die Benchmark-Daten falls vorhanden. Max. 250 Wörter.`,
+    out,
+    'Du bist ein erfahrener Procurement-Verhandlungsführer. Antworte auf Deutsch, direkt und praxisorientiert.'
+  );
+}
+
+async function runSavingsAnalysis() {
+  const p = getSelectedProject('ai-sav-project');
+  const out = document.getElementById('ai-sav-output');
+  if (!p) { out.textContent = '⚠️ Bitte ein Projekt auswählen.'; return; }
+  const data = projectDataSummary(p);
+  await claudeStream(
+    `Analysiere das Sparpotenzial für folgendes Procurement-Projekt auf Deutsch:\n\n${data}\n\nBerechne und erkläre: 1) Bereits realisierte Savings, 2) Noch verbleibendes Potenzial basierend auf Benchmarks, 3) Empfohlenes Savings-Ziel in € und %. Max. 200 Wörter.`,
+    out,
+    'Du bist ein Procurement-Analyst. Antworte auf Deutsch mit konkreten Zahlen und klaren Empfehlungen.'
+  );
+}
+
+async function runPdfExtract() {
+  const text = document.getElementById('ai-pdf-text').value.trim();
+  const outEl = document.getElementById('ai-pdf-output');
+  if (!text) { outEl.style.display='block'; outEl.innerHTML='<div style="color:var(--red)">⚠️ Bitte PDF-Text einfügen.</div>'; return; }
+  const key = getAnthropicKey();
+  if (!key) { outEl.style.display='block'; outEl.innerHTML='<div style="color:var(--red)">⚠️ Anthropic API Key fehlt.</div>'; return; }
+
+  outEl.style.display = 'block';
+  outEl.innerHTML = '<div style="color:var(--muted);display:flex;align-items:center;gap:8px"><div class="spinner"></div> Extrahiere Felder...</div>';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'Du extrahierst strukturierte Daten aus Angebots-Texten. Antworte NUR mit validem JSON, kein Text davor oder danach.',
+        messages: [{
+          role: 'user',
+          content: `Extrahiere folgende Felder aus diesem Angebots-Text und gib NUR JSON zurück:\n{"supplier":"","currency":"","total_price":null,"day_rate":null,"project_days":null,"start_date":"","end_date":"","scope":""}\n\nAngebots-Text:\n${text.substring(0,3000)}`
+        }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.map(b=>b.text||'').join('') || '{}';
+    let parsed;
+    try { parsed = JSON.parse(raw.replace(/```json|```/g,'').trim()); }
+    catch { parsed = {}; }
+
+    const labels = { supplier:'Lieferant', currency:'Währung', total_price:'Gesamtpreis', day_rate:'Tagessatz', project_days:'Projekttage', start_date:'Startdatum', end_date:'Enddatum', scope:'Scope/Leistungsumfang' };
+    const fields = Object.entries(labels).map(([k,lbl]) => {
+      const val = parsed[k];
+      const display = val!==null&&val!==undefined&&val!=='' ? String(val) : '–';
+      return `<div class="extracted-field"><span style="color:var(--muted)">${lbl}</span><span style="color:var(--white);font-weight:500">${display}</span></div>`;
+    }).join('');
+
+    outEl.innerHTML = `
+      <div style="margin-bottom:.75rem;font-size:.78rem;color:var(--green);font-weight:600;letter-spacing:.05em">✓ EXTRAHIERTE FELDER</div>
+      <div class="pdf-extract-result">${fields}</div>
+      <button class="btn btn-primary btn-sm" style="margin-top:1rem;width:100%" onclick="fillUploadForm(${JSON.stringify(JSON.stringify(parsed))})">→ In Upload-Formular übernehmen</button>`;
+  } catch(e) {
+    outEl.innerHTML = `<div style="color:var(--red)">❌ Fehler: ${e.message}</div>`;
+  }
+}
+
+function fillUploadForm(jsonStr) {
+  try {
+    const d = JSON.parse(jsonStr);
+    if (d.supplier) document.getElementById('f-supplier').value = d.supplier;
+    if (d.currency) document.getElementById('f-currency').value = d.currency;
+    if (d.total_price) document.getElementById('f-total').value = d.total_price;
+    if (d.day_rate) document.getElementById('f-dayrate').value = d.day_rate;
+    if (d.project_days) document.getElementById('f-days').value = d.project_days;
+    if (d.start_date) document.getElementById('f-start').value = d.start_date;
+    if (d.scope) document.getElementById('f-scope').value = d.scope;
+    showToast('Felder übernommen ✓', 'success');
+    showScreen('upload');
+  } catch(e) { showToast('Fehler beim Übernehmen','error'); }
+}
+
+function populateAiSelects() {
+  const opts = '<option value="">– Projekt wählen –</option>' +
+    DB.projects.map(p=>`<option value="${p.id}">${getField(p,'Project Title','Project Name','Name','Title')||p.id}</option>`).join('');
+  ['ai-bm-project','ai-neg-project','ai-sav-project'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = opts;
+  });
+}
+
+// Patch loadAllData to also populate AI selects
+const _origLoad = loadAllData;
+// Override populateUploadSelect to also fill AI selects
+const _origPopulate = populateUploadSelect;
+function populateUploadSelect() {
+  _origPopulate();
+  populateAiSelects();
+}
+
+// Patch showScreen to handle AI
+// Patch showScreen to handle AI title
+const _origShowScreen = showScreen;
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-'+name)?.classList.add('active');
+  const nav = document.getElementById('nav-'+name);
+  if (nav) nav.classList.add('active');
+  const titles = { dashboard:'Dashboard', projects:'Saving Projects', detail:'Projekt Detail', upload:'Offer Upload', suppliers:'Suppliers', benchmark:'Benchmarks', ai:'🤖 AI Insights', setup:'Airtable Setup' };
+  document.getElementById('topbar-title').textContent = titles[name]||name;
+  if (name==='dashboard') renderDashboard();
+  else if (name==='projects') renderProjects();
+  else if (name==='suppliers') renderSuppliers();
+  else if (name==='benchmark') renderBenchmark();
+  else if (name==='ai') populateAiSelects();
+}
+
+
+
+
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag')});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag');const f=e.dataTransfer.files[0];if(f){document.getElementById('file-input').files=e.dataTransfer.files;handleFileSelect({target:{files:[f]}})}});
+</script>
+</body>
+</html>
